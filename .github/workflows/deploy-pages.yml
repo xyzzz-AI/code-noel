@@ -1,0 +1,46 @@
+name: Deploy Code Noel
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Download the finished site
+        run: |
+          set -euo pipefail
+          mkdir -p site/assets
+          base="https://crazy-cats-lie-83f2.loca.lt"
+          curl --retry 4 --retry-delay 3 -fsSL "$base/" -o site/index.html
+          curl --retry 4 --retry-delay 3 -fsSL "$base/styles.css" -o site/styles.css
+          curl --retry 4 --retry-delay 3 -fsSL "$base/main.js" -o site/main.js
+          curl --retry 4 --retry-delay 3 -fsSL "$base/assets/icon.png" -o site/assets/icon.png
+          curl --retry 4 --retry-delay 3 -fsSL "$base/assets/icon.ico" -o site/assets/icon.ico
+          grep -q '代码圣诞树' site/index.html
+          wc -c site/index.html site/styles.css site/main.js
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - name: Upload site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
